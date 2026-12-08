@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Closed-Set Recognition System — Pos Parkir Otomatis{% endblock %}
+
+{% block head %}
+<style>
+    .hero-gradient { 
+        background: linear-gradient(135deg, #faf8ff 0%, #dce1ff 50%, #d0e1fb 100%);
+    }
+    .floating-card { animation: float 6s ease-in-out infinite; }
+    @keyframes float {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-12px); }
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen flex flex-col bg-background">
+    <!-- Navigation -->
+    <nav class="fixed top-0 inset-x-0 z-50 bg-white/80 backdrop-blur-xl border-b border-outline-variant/40 shadow-sm">
+        <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 bg-primary flex items-center justify-center rounded-lg">
+                    <span class="material-symbols-outlined text-on-primary text-lg" style="font-variation-settings: 'FILL' 1;">local_parking</span>
+                </div>
+                <span class="font-h2 text-lg font-bold text-primary">ParkVerify</span>
+            </div>
+            <a href="{{ url_for('login') }}" class="bg-primary text-on-primary px-5 py-2 rounded-lg font-bold text-xs hover:opacity-95 transition-all active:scale-[0.98] flex items-center gap-1.5 shadow-sm">
+                <span class="material-symbols-outlined text-sm">login</span>
+                Login Operator
+            </a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-gradient pt-32 pb-20 px-6 relative overflow-hidden">
+        <!-- Decorative blobs -->
+        <div class="absolute top-20 right-[10%] w-72 h-72 bg-primary/5 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-10 left-[5%] w-56 h-56 bg-secondary-container/15 rounded-full blur-3xl"></div>
+
+        <div class="max-w-4xl mx-auto text-center relative z-10">
+            <span class="inline-flex items-center gap-1.5 px-4 py-1.5 bg-primary/10 text-primary rounded-full text-xs font-bold mb-6 border border-primary/20">
+                <span class="material-symbols-outlined text-sm">auto_awesome</span>
+                CLOSED-SET RECOGNITION SYSTEM V1.0.0
+            </span>
+            <h1 class="font-display text-display text-on-surface mb-4 leading-tight">
+                Keamanan Gerbang Parkir<br>Otomatis <span class="text-primary">YOLOv8</span>
+            </h1>
+            <p class="font-body-lg text-body-lg text-secondary max-w-xl mx-auto mb-8 leading-relaxed">
+                Identifikasi wajah pengendara dan nomor plat kendaraan secara simultan untuk verifikasi akses parkir terdaftar secara instan.
+            </p>
+            <a href="{{ url_for('login') }}" class="inline-flex items-center gap-2 bg-primary text-on-primary px-8 py-4 rounded-xl font-bold text-sm hover:opacity-95 transition-all active:scale-[0.98] shadow-lg hover:shadow-xl">
+                Mulai Verifikasi Parkir
+                <span class="material-symbols-outlined text-lg">arrow_forward</span>
+            </a>
+
+            <!-- Product Mockup Window -->
+            <div class="floating-card mt-12 max-w-2xl mx-auto">
+                <div class="bg-white rounded-2xl shadow-2xl border border-outline-variant/40 overflow-hidden">
+                    <!-- Window Titlebar -->
+                    <div class="flex items-center justify-between px-4 py-3 border-b border-outline-variant/50 bg-surface-container-lowest">
+                        <div class="flex items-center gap-2">
+                            <div class="dot bg-rose-400"></div>
+                            <div class="dot bg-amber-400"></div>
+                            <div class="dot bg-emerald-400"></div>
+                        </div>
+                        <span class="text-secondary font-mono text-[10px]">parkverify-system (Live Preview)</span>
+                        <div class="w-10"></div>
+                    </div>
+                    <!-- Mockup Content -->
+                    <div class="p-4 bg-surface-container-lowest">
+                        <div class="grid grid-cols-5 gap-3">
+                            <!-- Simulated Camera -->
+                            <div class="col-span-3 bg-slate-900 rounded-xl aspect-[16/10] relative overflow-hidden flex items-center justify-center">
+                                <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                                    <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                                    <span class="text-white/50 font-mono text-[9px]">LIVE CAMERA FEED</span>
+                                </div>
+                                <span class="material-symbols-outlined text-slate-600 text-5xl">directions_car</span>
+                            </div>
+                            <!-- Simulated Result -->
+                            <div class="col-span-2 bg-emerald-50 border border-emerald-100 rounded-xl p-3 flex flex-col justify-between">
+                                <div class="text-center py-1">
+                                    <div class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto mb-1">
+                                        <span class="material-symbols-outlined text-sm">check</span>
+                                    </div>
+                                    <div class="font-bold text-emerald-700 text-[10px] tracking-wide">VERIFIKASI DITERIMA</div>
+                                </div>
+                                <div class="bg-white rounded-lg p-2 border border-emerald-100 space-y-1 text-[9px]">
+                                    <div class="flex justify-between"><span class="text-secondary">NIM</span><span class="font-bold">220101004</span></div>
+                                    <div class="flex justify-between"><span class="text-secondary">Nama</span><span class="font-bold">Ahmad Fahmi</span></div>
+                                    <div class="flex justify-between"><span class="text-secondary">Plat</span><span class="font-bold uppercase">AE 1234 XY</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="py-16 px-6 bg-white">
+        <div class="max-w-5xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bento-card p-8 rounded-2xl border border-outline-variant/30 text-center group">
+                    <div class="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center text-primary mx-auto mb-4 group-hover:scale-110 transition-transform">
+                        <span class="material-symbols-outlined text-[28px]">face</span>
+                    </div>
+                    <h5 class="font-bold text-on-surface text-base mb-2">Pengenalan Wajah</h5>
+                    <p class="text-secondary text-xs leading-relaxed">Mengidentifikasi wajah pengendara secara closed-set untuk memastikan kesesuaian data pemilik kendaraan.</p>
+                </div>
+
+                <div class="bento-card p-8 rounded-2xl border border-outline-variant/30 text-center group">
+                    <div class="w-14 h-14 rounded-xl bg-emerald-100 flex items-center justify-center text-emerald-700 mx-auto mb-4 group-hover:scale-110 transition-transform">
+                        <span class="material-symbols-outlined text-[28px]">directions_car</span>
+                    </div>
+                    <h5 class="font-bold text-on-surface text-base mb-2">Deteksi Plat Nomor</h5>
+                    <p class="text-secondary text-xs leading-relaxed">Membaca plat nomor kendaraan secara otomatis dan mengubahnya menjadi data string secara instan.</p>
+                </div>
+
+                <div class="bento-card p-8 rounded-2xl border border-outline-variant/30 text-center group">
+                    <div class="w-14 h-14 rounded-xl bg-violet-100 flex items-center justify-center text-violet-700 mx-auto mb-4 group-hover:scale-110 transition-transform">
+                        <span class="material-symbols-outlined text-[28px]">verified_user</span>
+                    </div>
+                    <h5 class="font-bold text-on-surface text-base mb-2">Verifikasi Database</h5>
+                    <p class="text-secondary text-xs leading-relaxed">Mencocokkan data wajah dan nomor plat dengan database pemetaan otorisasi untuk memberikan akses palang.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tech Stack Footer -->
+    <footer class="py-8 px-6 bg-surface-container-lowest border-t border-outline-variant">
+        <div class="max-w-5xl mx-auto text-center">
+            <p class="text-secondary text-[10px] uppercase tracking-widest font-bold mb-4">Teknologi dan Runtime Utama</p>
+            <div class="flex flex-wrap justify-center gap-2 mb-6">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-container-low rounded-full text-xs font-semibold text-secondary border border-outline-variant/50">
+                    <span class="material-symbols-outlined text-sm text-primary">smart_toy</span> YOLOv8
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-container-low rounded-full text-xs font-semibold text-secondary border border-outline-variant/50">
+                    <span class="material-symbols-outlined text-sm text-primary">code</span> Python 3.10
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-container-low rounded-full text-xs font-semibold text-secondary border border-outline-variant/50">
+                    <span class="material-symbols-outlined text-sm text-primary">api</span> Flask
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-container-low rounded-full text-xs font-semibold text-secondary border border-outline-variant/50">
+                    <span class="material-symbols-outlined text-sm text-primary">storage</span> SQLite
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-container-low rounded-full text-xs font-semibold text-secondary border border-outline-variant/50">
+                    <span class="material-symbols-outlined text-sm text-primary">memory</span> OpenVINO
+                </span>
+            </div>
+            <p class="text-outline text-xs">© 2026 Closed-Set Recognition System. Hak Cipta Dilindungi.</p>
+        </div>
+    </footer>
+</div>
+{% endblock %}

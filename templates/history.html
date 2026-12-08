@@ -1,0 +1,250 @@
+{% extends "layout.html" %}
+{% block title %}SPARKO-CV — Riwayat{% endblock %}
+{% block page_title %}Riwayat{% endblock %}
+
+{% block content %}
+<div style="max-width:80rem;margin:0 auto;display:flex;flex-direction:column;gap:1.25rem;">
+    <!-- Header -->
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;">
+        <div>
+            <h2 style="font-size:1.5rem;font-weight:700;letter-spacing:-0.025em;">Riwayat Verifikasi</h2>
+            <p style="font-size:0.875rem;color:var(--muted-foreground);margin-top:0.25rem;" id="historyCount">Memuat data...</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.5rem;">
+            <div style="position:relative;">
+                <i data-lucide="search" style="position:absolute;left:0.75rem;top:50%;transform:translateY(-50%);width:1rem;height:1rem;color:var(--muted-foreground);"></i>
+                <input type="text" id="historySearch" class="input input-icon-left" placeholder="Cari nama, plat, NIM..."
+                       style="width:18rem;height:2.5rem;background:var(--card);">
+            </div>
+            <a href="{{ url_for('history.api_export_csv') }}" class="btn btn-outline btn-sm">
+                <i data-lucide="download" class="icon-sm"></i> Export CSV
+            </a>
+            <div class="dropdown" id="manageDropdown">
+                <button class="btn btn-outline btn-sm" onclick="toggleDropdown('manageDropdown')">
+                    <i data-lucide="filter" class="icon-sm"></i> Kelola
+                </button>
+                <div class="dropdown-menu" id="manageMenu">
+                    <button class="dropdown-item" onclick="confirmDelete('1_day','Hapus riwayat lebih dari 1 hari?')">Hapus riwayat &gt; 1 hari</button>
+                    <button class="dropdown-item" onclick="confirmDelete('1_week','Hapus riwayat lebih dari 1 minggu?')">Hapus riwayat &gt; 1 minggu</button>
+                    <button class="dropdown-item" onclick="confirmDelete('1_month','Hapus riwayat lebih dari 1 bulan?')">Hapus riwayat &gt; 1 bulan</button>
+                    <div class="dropdown-divider"></div>
+                    <button class="dropdown-item dropdown-item-danger" onclick="confirmDelete('all','Hapus SEMUA riwayat? Tindakan ini tidak bisa dibatalkan.')">Hapus Semua</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card" style="overflow:hidden;">
+        <div style="overflow-x:auto;">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width:2.5rem;"><input type="checkbox" class="checkbox" id="selectAll"></th>
+                        <th>Foto</th>
+                        <th>Tanggal / Jam</th>
+                        <th>Nama</th>
+                        <th>Nomor Plat</th>
+                        <th>Jenis</th>
+                        <th>Status</th>
+                        <th style="width:2.5rem;"></th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody">
+                    <tr><td colspan="8" style="padding:3rem;text-align:center;color:var(--muted-foreground);">Memuat data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Delete Dialog -->
+<div id="confirmModal" class="modal-backdrop d-none">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Konfirmasi Penghapusan</h3>
+        </div>
+        <div class="modal-body">
+            <p id="confirmMessage" style="font-size:0.875rem;color:var(--muted-foreground);"></p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline btn-sm" onclick="closeConfirm()">Batal</button>
+            <button class="btn btn-destructive btn-sm" id="confirmAction">Hapus</button>
+        </div>
+    </div>
+</div>
+
+<!-- Detail Modal -->
+<div id="detailModal" class="modal-backdrop d-none">
+    <div class="modal-content" style="max-width:48rem;">
+        <div id="detailContent"></div>
+        <div class="modal-footer">
+            <button class="btn btn-outline btn-sm" onclick="closeDetail()">Tutup</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let allLogs = [];
+let selectedIds = new Set();
+let pendingDeleteMode = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadLogs();
+    document.getElementById('historySearch').addEventListener('input', renderTable);
+    document.getElementById('selectAll').addEventListener('change', function() {
+        const filtered = getFiltered();
+        if (this.checked) {
+            filtered.forEach(l => selectedIds.add(l.id));
+        } else {
+            selectedIds.clear();
+        }
+        renderTable();
+    });
+});
+
+function loadLogs() {
+    fetch('/api/logs')
+        .then(r => r.json())
+        .then(data => {
+            allLogs = data.logs || [];
+            // Preload all images into browser cache before rendering
+            return preloadImages(allLogs);
+        })
+        .then(() => {
+            renderTable();
+        })
+        .catch(() => {
+            document.getElementById('historyBody').innerHTML =
+                '<tr><td colspan="8" style="padding:3rem;text-align:center;color:var(--destructive);">Gagal memuat data.</td></tr>';
+        });
+}
+
+function preloadImages(logs) {
+    const promises = logs
+        .filter(l => l.image_path)
+        .map(l => new Promise(resolve => {
+            const img = new Image();
+            img.onload = resolve;
+            img.onerror = resolve;
+            img.src = `/uploads/${l.image_path}`;
+        }));
+    return Promise.all(promises);
+}
+
+function getFiltered() {
+    const q = document.getElementById('historySearch').value.toLowerCase();
+    if (!q) return allLogs;
+    return allLogs.filter(l =>
+        (l.face_prediction || '').toLowerCase().includes(q) ||
+        (l.plate_prediction || '').toLowerCase().includes(q) ||
+        (l.timestamp || '').includes(q)
+    );
+}
+
+function renderTable() {
+    const filtered = getFiltered();
+    const count = document.getElementById('historyCount');
+    const selText = selectedIds.size > 0 ? ` · ${selectedIds.size} dipilih` : '';
+    count.textContent = `${filtered.length} entri${selText}`;
+
+    const tbody = document.getElementById('historyBody');
+    if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="padding:4rem;text-align:center;color:var(--muted-foreground);">Tidak ada riwayat.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = filtered.map(log => {
+        const checked = selectedIds.has(log.id) ? 'checked' : '';
+        const isValid = log.verification_result === 'VALID';
+        const vType = (log.verification_type || 'masuk');
+        const date = (log.timestamp || '').slice(0, 10);
+        const time = (log.timestamp || '').slice(11, 16);
+        const imgSrc = log.image_path ? `/uploads/${log.image_path}` : '';
+
+        return `<tr>
+            <td style="padding-left:1.25rem;"><input type="checkbox" class="checkbox" ${checked} onchange="toggleSelect(${log.id})"></td>
+            <td>
+                ${imgSrc ? `<div class="thumb" onclick="showDetail(${log.id})" style="cursor:pointer;"><img src="${imgSrc}" alt="${log.face_prediction || 'foto'}" loading="eager"></div>` : '<div class="thumb" style="display:grid;place-items:center;"><i data-lucide="image-off" class="icon-sm" style="color:var(--muted-foreground);"></i></div>'}
+            </td>
+            <td><div style="font-size:0.875rem;font-weight:500;">${date}</div><div style="font-size:0.75rem;color:var(--muted-foreground);" class="tabular-nums">${time}</div></td>
+            <td><div style="font-weight:500;">${log.face_prediction || '-'}</div></td>
+            <td class="font-mono" style="font-size:0.75rem;">${log.plate_prediction || '-'}</td>
+            <td><span class="badge ${vType === 'masuk' ? 'badge-blue' : 'badge-amber'}">${vType === 'masuk' ? 'Masuk' : 'Keluar'}</span></td>
+            <td><span class="badge ${isValid ? 'badge-success' : 'badge-destructive'}"><i data-lucide="${isValid ? 'check-circle-2' : 'x-circle'}" style="width:0.75rem;height:0.75rem;"></i> ${isValid ? 'Diterima' : 'Ditolak'}</span></td>
+            <td><button class="btn btn-ghost btn-sm" onclick="showDetail(${log.id})" style="padding:0.25rem;"><i data-lucide="more-vertical" class="icon-sm"></i></button></td>
+        </tr>`;
+    }).join('');
+
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function toggleSelect(id) {
+    selectedIds.has(id) ? selectedIds.delete(id) : selectedIds.add(id);
+    renderTable();
+}
+
+function showDetail(id) {
+    const log = allLogs.find(l => l.id === id);
+    if (!log) return;
+    const imgSrc = log.image_path ? `/uploads/${log.image_path}` : '';
+    document.getElementById('detailContent').innerHTML = `
+        ${imgSrc ? `<img src="${imgSrc}" style="width:100%;max-height:60vh;object-fit:contain;background:#000;">` : ''}
+        <div style="padding:1.25rem;display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;font-size:0.875rem;">
+            <div><div style="font-size:0.75rem;color:var(--muted-foreground);">Wajah</div><div style="font-weight:500;">${log.face_prediction || '-'}</div></div>
+            <div><div style="font-size:0.75rem;color:var(--muted-foreground);">Plat</div><div class="font-mono">${log.plate_prediction || '-'}</div></div>
+            <div><div style="font-size:0.75rem;color:var(--muted-foreground);">Tanggal</div><div>${log.timestamp || '-'}</div></div>
+            <div><div style="font-size:0.75rem;color:var(--muted-foreground);">Status</div><div style="font-weight:500;color:${log.verification_result === 'VALID' ? 'var(--success)' : 'var(--destructive)'};">${(log.verification_type||'masuk').charAt(0).toUpperCase()+(log.verification_type||'masuk').slice(1)} · ${log.verification_result === 'VALID' ? 'Diterima' : 'Ditolak'}</div></div>
+            <div><div style="font-size:0.75rem;color:var(--muted-foreground);">Conf. Wajah</div><div class="tabular-nums">${(log.face_confidence*100).toFixed(1)}%</div></div>
+            <div><div style="font-size:0.75rem;color:var(--muted-foreground);">Conf. Plat</div><div class="tabular-nums">${(log.plate_confidence*100).toFixed(1)}%</div></div>
+        </div>`;
+    document.getElementById('detailModal').classList.remove('d-none');
+}
+function closeDetail() { document.getElementById('detailModal').classList.add('d-none'); }
+
+function toggleDropdown(id) {
+    const menu = document.querySelector(`#${id} .dropdown-menu`);
+    menu.classList.toggle('show');
+    setTimeout(() => document.addEventListener('click', function close(e) {
+        if (!document.getElementById(id).contains(e.target)) {
+            menu.classList.remove('show');
+            document.removeEventListener('click', close);
+        }
+    }), 0);
+}
+
+function confirmDelete(mode, message) {
+    document.querySelector('#manageDropdown .dropdown-menu').classList.remove('show');
+    pendingDeleteMode = mode;
+    document.getElementById('confirmMessage').textContent = message;
+    document.getElementById('confirmModal').classList.remove('d-none');
+    document.getElementById('confirmAction').onclick = executeDelete;
+}
+function closeConfirm() {
+    document.getElementById('confirmModal').classList.add('d-none');
+    pendingDeleteMode = null;
+}
+function executeDelete() {
+    const mode = pendingDeleteMode;
+    const ids = Array.from(selectedIds);
+    closeConfirm();
+    const body = { mode: mode };
+    if (mode === 'selected') body.ids = ids;
+    fetch('/api/logs/clear', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            selectedIds.clear();
+            loadLogs();
+            showToast(data.message, 'success');
+        } else {
+            showToast(data.message || 'Gagal menghapus', 'danger');
+        }
+    });
+}
+</script>
+{% endblock %}

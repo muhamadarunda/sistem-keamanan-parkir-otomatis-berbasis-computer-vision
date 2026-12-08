@@ -1,0 +1,3 @@
+# Folder ini berisi database SQLite
+# Taruh file database di sini:
+#   - users.db (dari Database Mapping Generator)

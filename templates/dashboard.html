@@ -1,0 +1,152 @@
+{% extends "layout.html" %}
+{% block title %}SPARKO-CV — Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div style="max-width:80rem;margin:0 auto;display:flex;flex-direction:column;gap:1.5rem;">
+
+    <!-- Hero Banner -->
+    <div class="hero-banner">
+        <div class="hero-glow"></div>
+        <div style="position:relative;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem;">
+            <div>
+                <div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.1em;opacity:0.7;" id="dashboardDate"></div>
+                <h1 style="font-size:1.5rem;font-weight:700;margin-top:0.5rem;color:#fff;">Selamat datang</h1>
+                <p style="opacity:0.8;font-size:0.875rem;margin-top:0.25rem;max-width:36rem;">
+                    Ringkasan aktivitas verifikasi hari ini. Pilih menu di samping untuk memulai verifikasi kendaraan.
+                </p>
+            </div>
+            <a href="{{ url_for('verification.verification', type='masuk') }}"
+               class="btn" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.2);backdrop-filter:blur(4px);border-radius:0.75rem;">
+                Mulai Verifikasi
+                <i data-lucide="arrow-up-right" class="icon-sm"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;">
+        <!-- Total Users -->
+        <div class="stat-card">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+                <div class="stat-icon-box" style="background:oklch(0.32 0.09 255 / 0.1);color:var(--primary);">
+                    <i data-lucide="users" class="icon-md"></i>
+                </div>
+                <span style="font-size:0.625rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted-foreground);">Total terdaftar</span>
+            </div>
+            <div style="margin-top:1rem;">
+                <div class="stat-value tabular-nums">{{ total_users }}</div>
+                <div style="font-size:0.875rem;color:var(--muted-foreground);margin-top:0.25rem;">Jumlah Pengguna</div>
+            </div>
+        </div>
+        <!-- Masuk -->
+        <div class="stat-card">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+                <div class="stat-icon-box" style="background:oklch(0.55 0.18 250 / 0.1);color:oklch(0.45 0.18 250);">
+                    <i data-lucide="log-in" class="icon-md"></i>
+                </div>
+                <span style="font-size:0.625rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted-foreground);">Hari ini</span>
+            </div>
+            <div style="margin-top:1rem;">
+                <div class="stat-value tabular-nums">{{ masuk_hari_ini }}</div>
+                <div style="font-size:0.875rem;color:var(--muted-foreground);margin-top:0.25rem;">Verifikasi Masuk</div>
+            </div>
+        </div>
+        <!-- Keluar -->
+        <div class="stat-card">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+                <div class="stat-icon-box" style="background:oklch(0.78 0.15 75 / 0.1);color:oklch(0.55 0.15 75);">
+                    <i data-lucide="log-out" class="icon-md"></i>
+                </div>
+                <span style="font-size:0.625rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted-foreground);">Hari ini</span>
+            </div>
+            <div style="margin-top:1rem;">
+                <div class="stat-value tabular-nums">{{ keluar_hari_ini }}</div>
+                <div style="font-size:0.875rem;color:var(--muted-foreground);margin-top:0.25rem;">Verifikasi Keluar</div>
+            </div>
+        </div>
+        <!-- Berhasil -->
+        <div class="stat-card">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+                <div class="stat-icon-box" style="background:oklch(0.62 0.16 152 / 0.15);color:var(--success);">
+                    <i data-lucide="check-circle-2" class="icon-md"></i>
+                </div>
+                <span style="font-size:0.625rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted-foreground);">Hari ini</span>
+            </div>
+            <div style="margin-top:1rem;">
+                <div class="stat-value tabular-nums">{{ berhasil_hari_ini }}</div>
+                <div style="font-size:0.875rem;color:var(--muted-foreground);margin-top:0.25rem;">Berhasil</div>
+            </div>
+        </div>
+        <!-- Ditolak -->
+        <div class="stat-card">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+                <div class="stat-icon-box" style="background:oklch(0.58 0.22 25 / 0.1);color:var(--destructive);">
+                    <i data-lucide="x-circle" class="icon-md"></i>
+                </div>
+                <span style="font-size:0.625rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted-foreground);">Hari ini</span>
+            </div>
+            <div style="margin-top:1rem;">
+                <div class="stat-value tabular-nums">{{ ditolak_hari_ini }}</div>
+                <div style="font-size:0.875rem;color:var(--muted-foreground);margin-top:0.25rem;">Ditolak</div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr;gap:1rem;">
+        <!-- Recent Activity -->
+        <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem;border-bottom:1px solid var(--border);">
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                    <i data-lucide="activity" class="icon-sm" style="color:var(--primary);"></i>
+                    <h3 style="font-weight:600;font-size:1rem;">Aktivitas Terbaru</h3>
+                </div>
+                <a href="{{ url_for('history.history') }}" style="font-size:0.75rem;color:var(--primary);text-decoration:none;">Lihat semua</a>
+            </div>
+            <ul class="activity-list">
+                {% for log in recent_logs %}
+                <li class="activity-item">
+                    <div class="activity-icon"
+                         style="{% if log.verification_result == 'VALID' %}background:oklch(0.62 0.16 152 / 0.15);color:var(--success);{% else %}background:oklch(0.58 0.22 25 / 0.1);color:var(--destructive);{% endif %}">
+                        {% if log.verification_result == 'VALID' %}
+                        <i data-lucide="check-circle-2" class="icon-sm"></i>
+                        {% else %}
+                        <i data-lucide="x-circle" class="icon-sm"></i>
+                        {% endif %}
+                    </div>
+                    <div style="min-width:0;flex:1;">
+                        <div style="font-size:0.875rem;font-weight:500;">{{ log.face_prediction or '-' }}</div>
+                        <div style="font-size:0.75rem;color:var(--muted-foreground);">
+                            {{ log.plate_prediction or '-' }} · {{ log.verification_type|default('masuk')|capitalize }}
+                        </div>
+                    </div>
+                    <div style="font-size:0.75rem;color:var(--muted-foreground);" class="tabular-nums">
+                        {{ log.timestamp[11:16] if log.timestamp|length > 16 else log.timestamp }}
+                    </div>
+                </li>
+                {% else %}
+                <li class="activity-item" style="justify-content:center;color:var(--muted-foreground);font-size:0.875rem;padding:2rem;">
+                    Belum ada aktivitas hari ini.
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Success Rate Card removed -->
+    </div>
+</div>
+
+<script>
+    document.getElementById('dashboardDate').textContent = new Date().toLocaleDateString('id-ID', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+    });
+</script>
+
+<style>
+@media (min-width: 1024px) {
+    div[style*="grid-template-columns:repeat(2"] {
+        grid-template-columns: repeat(5, 1fr) !important;
+    }
+}
+</style>
+{% endblock %}

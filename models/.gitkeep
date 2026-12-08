@@ -1,0 +1,4 @@
+# Folder ini berisi model YOLOv8
+# Taruh file model di sini:
+#   - wajah v8.pt (Face Recognition Model)
+#   - plat nomer v8.pt (Plate Recognition Model)

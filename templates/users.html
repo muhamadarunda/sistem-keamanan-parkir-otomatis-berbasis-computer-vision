@@ -1,0 +1,154 @@
+{% extends "layout.html" %}
+{% block title %}SPARKO-CV — Data Pengguna{% endblock %}
+{% block page_title %}Data Pengguna{% endblock %}
+
+{% block content %}
+<div style="max-width:80rem;margin:0 auto;display:flex;flex-direction:column;gap:1.25rem;">
+    <!-- Header -->
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;">
+        <div>
+            <h2 style="font-size:1.5rem;font-weight:700;letter-spacing:-0.025em;">Data Pengguna</h2>
+            <p style="font-size:0.875rem;color:var(--muted-foreground);margin-top:0.25rem;">
+                {{ users|length }} pengguna terdaftar dalam sistem.
+            </p>
+        </div>
+        <div style="position:relative;width:20rem;">
+            <i data-lucide="search" style="position:absolute;left:0.75rem;top:50%;transform:translateY(-50%);width:1rem;height:1rem;color:var(--muted-foreground);"></i>
+            <input type="text" id="userSearch" class="input input-icon-left" placeholder="Cari NIM, nama, atau plat..."
+                   style="height:2.5rem;background:var(--card);">
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card" style="overflow:hidden;">
+        <div style="overflow-x:auto;">
+            <table class="data-table" id="usersTable">
+                <thead>
+                    <tr>
+                        <th>NIM</th>
+                        <th>Nama</th>
+                        <th>Face Class</th>
+                        <th>Plate Class</th>
+                        <th>Tanggal Ditambahkan</th>
+                    </tr>
+                </thead>
+                <tbody id="usersBody">
+                    {% for u in users %}
+                    <tr class="user-row" onclick="showUserDetail(this)" style="cursor:pointer;"
+                        data-nim="{{ u.user_id }}"
+                        data-nama="{{ u.nama }}"
+                        data-face="{{ u.face_class }}"
+                        data-plate="{{ u.plate_class }}"
+                        data-date="{{ u.created_at }}">
+                        <td class="font-mono tabular-nums" style="font-size:0.75rem;">{{ u.user_id }}</td>
+                        <td>
+                            <div style="display:flex;align-items:center;gap:0.75rem;">
+                                <div class="avatar-initials">
+                                    {{ u.nama[:2]|upper if u.nama else '??' }}
+                                </div>
+                                <span style="font-weight:500;">{{ u.nama }}</span>
+                            </div>
+                        </td>
+                        <td><span class="badge badge-secondary">{{ u.face_class }}</span></td>
+                        <td><span class="badge badge-secondary">{{ u.plate_class }}</span></td>
+                        <td style="color:var(--muted-foreground);">{{ u.created_at }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" style="padding:3rem;text-align:center;color:var(--muted-foreground);">Tidak ada data pengguna.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="table-footer" id="tablePagination">
+            <div style="color:var(--muted-foreground);" id="pageInfo">Halaman 1 dari 1</div>
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+                <button class="btn btn-outline btn-sm" id="prevPage" disabled>
+                    <i data-lucide="chevron-left" class="icon-sm"></i>
+                </button>
+                <button class="btn btn-outline btn-sm" id="nextPage" disabled>
+                    <i data-lucide="chevron-right" class="icon-sm"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Detail Modal -->
+<div id="userModal" class="modal-backdrop d-none">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Detail Pengguna</h3>
+        </div>
+        <div class="modal-body" id="userModalBody"></div>
+        <div class="modal-footer">
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('userModal').classList.add('d-none')">Tutup</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const PAGE_SIZE = 8;
+let currentPage = 1;
+let allRows = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    allRows = Array.from(document.querySelectorAll('.user-row'));
+    paginate();
+
+    document.getElementById('userSearch').addEventListener('input', function() {
+        currentPage = 1;
+        paginate();
+    });
+    document.getElementById('prevPage').addEventListener('click', () => { currentPage--; paginate(); });
+    document.getElementById('nextPage').addEventListener('click', () => { currentPage++; paginate(); });
+});
+
+function paginate() {
+    const q = document.getElementById('userSearch').value.toLowerCase();
+    const filtered = allRows.filter(row => {
+        const text = row.textContent.toLowerCase();
+        return text.includes(q);
+    });
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    allRows.forEach(r => r.style.display = 'none');
+    const start = (currentPage - 1) * PAGE_SIZE;
+    filtered.slice(start, start + PAGE_SIZE).forEach(r => r.style.display = '');
+
+    document.getElementById('pageInfo').textContent = `Halaman ${currentPage} dari ${totalPages}`;
+    document.getElementById('prevPage').disabled = currentPage <= 1;
+    document.getElementById('nextPage').disabled = currentPage >= totalPages;
+}
+
+function showUserDetail(row) {
+    const nim = row.dataset.nim;
+    const nama = row.dataset.nama;
+    const face = row.dataset.face;
+    const plate = row.dataset.plate;
+    const date = row.dataset.date;
+    const initials = nama.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+
+    document.getElementById('userModalBody').innerHTML = `
+        <div style="display:flex;align-items:center;gap:1rem;padding-bottom:1rem;border-bottom:1px solid var(--border);">
+            <div class="avatar-initials avatar-initials-lg">${initials}</div>
+            <div>
+                <div style="font-weight:600;font-size:1.125rem;">${nama}</div>
+                <div style="font-size:0.875rem;color:var(--muted-foreground);" class="font-mono">${nim}</div>
+            </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:0.75rem;margin-top:1rem;">
+            <div class="detail-row"><div class="detail-row-label"><i data-lucide="hash" class="icon-xs"></i> NIM</div><div class="detail-row-value">${nim}</div></div>
+            <div class="detail-row"><div class="detail-row-label"><i data-lucide="user" class="icon-xs"></i> Nama Lengkap</div><div class="detail-row-value">${nama}</div></div>
+            <div class="detail-row"><div class="detail-row-label"><i data-lucide="hash" class="icon-xs"></i> Face Class</div><div class="detail-row-value">${face}</div></div>
+            <div class="detail-row"><div class="detail-row-label"><i data-lucide="hash" class="icon-xs"></i> Plate Class</div><div class="detail-row-value">${plate}</div></div>
+            <div class="detail-row"><div class="detail-row-label"><i data-lucide="calendar" class="icon-xs"></i> Ditambahkan</div><div class="detail-row-value">${date}</div></div>
+        </div>`;
+    document.getElementById('userModal').classList.remove('d-none');
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+</script>
+{% endblock %}

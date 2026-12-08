@@ -1,0 +1,213 @@
+{% extends "layout.html" %}
+{% block title %}SPARKO-CV — Verifikasi {{ 'Masuk' if verification_type == 'masuk' else 'Keluar' }}{% endblock %}
+{% block page_title %}Verifikasi {{ 'Masuk' if verification_type == 'masuk' else 'Keluar' }}{% endblock %}
+
+{% block content %}
+<div id="verificationApp" style="display:grid;gap:1.5rem;max-width:80rem;margin:0 auto;">
+    <div style="display:grid;grid-template-columns:1fr;gap:1.5rem;" class="verification-grid">
+        <!-- Left: Camera / Upload Panel -->
+        <div style="display:flex;flex-direction:column;gap:1rem;">
+            <div class="card card-elevated">
+                <!-- Status bar -->
+                <div style="padding:0.75rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <span id="cameraStatusDot" class="status-dot status-dot-error"></span>
+                        <span id="cameraStatusText" style="font-size:0.875rem;font-weight:500;">Kamera mati</span>
+                    </div>
+                    <div style="font-size:0.75rem;color:var(--muted-foreground);text-transform:uppercase;letter-spacing:0.1em;">
+                        Jenis: <span style="color:var(--foreground);font-weight:600;">{{ 'Masuk' if verification_type == 'masuk' else 'Keluar' }}</span>
+                    </div>
+                </div>
+
+                <!-- Camera viewport -->
+                <div class="camera-viewport" id="cameraViewport">
+                    <div class="camera-grid"></div>
+                    <span class="camera-corner camera-corner-tl"></span>
+                    <span class="camera-corner camera-corner-tr"></span>
+                    <span class="camera-corner camera-corner-bl"></span>
+                    <span class="camera-corner camera-corner-br"></span>
+
+                    <!-- Webcam Video (hidden by default) -->
+                    <video id="webcamVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;display:none;"></video>
+
+                    <!-- Camera Off Placeholder (shown by default) -->
+                    <div id="cameraOffPlaceholder" class="camera-placeholder" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                        <i data-lucide="camera-off" class="icon-hero" style="margin-bottom:0.75rem;opacity:0.5;"></i>
+                        <div style="font-size:0.875rem;margin-bottom:1rem;opacity:0.7;">Kamera tidak aktif</div>
+                        <button class="btn btn-sm" id="btnStartCam" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.25);">
+                            <i data-lucide="power" class="icon-sm"></i> Hidupkan Kamera
+                        </button>
+                    </div>
+
+                    <!-- Webcam Error -->
+                    <div id="webcamError" class="camera-placeholder d-none" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                        <i data-lucide="camera-off" class="icon-hero" style="margin-bottom:0.75rem;opacity:0.6;"></i>
+                        <div style="font-size:0.875rem;margin-bottom:0.75rem;">Tidak dapat mengakses kamera</div>
+                        <button class="btn btn-outline btn-sm" id="btnRetryWebcam" style="color:#fff;border-color:rgba(255,255,255,0.3);">
+                            <i data-lucide="rotate-ccw" class="icon-sm"></i> Coba lagi
+                        </button>
+                    </div>
+
+                    <!-- Upload preview -->
+                    <div id="previewContainer" class="d-none" style="position:absolute;inset:0;">
+                        <img id="previewImage" src="" alt="Preview" style="width:100%;height:100%;object-fit:contain;background:#000;">
+                        <button id="btnResetUpload" class="btn btn-sm" style="position:absolute;top:0.75rem;right:0.75rem;background:rgba(0,0,0,0.6);color:#fff;border-radius:0.5rem;">
+                            <i data-lucide="x" class="icon-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- Loading overlay -->
+                    <div id="detectionOverlay" class="camera-overlay d-none">
+                        <div style="text-align:center;color:#fff;">
+                            <div class="loading-spinner"></div>
+                            <div style="margin-top:1.25rem;font-size:0.875rem;font-weight:500;opacity:0.9;">Memproses verifikasi...</div>
+                            <div id="loadingTimer" class="tabular-nums" style="margin-top:0.5rem;font-size:2rem;font-weight:700;letter-spacing:-0.025em;">0.000 s</div>
+                        </div>
+                    </div>
+
+                    <!-- Result tint overlay -->
+                    <div id="resultOverlay" class="d-none" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"></div>
+                </div>
+
+                <!-- Action buttons -->
+                <div style="padding:1rem;display:flex;flex-wrap:wrap;gap:0.75rem;border-top:1px solid var(--border);background:var(--surface);">
+                    <!-- Tab switcher -->
+                    <div class="v-tabs" style="width:100%;">
+                        <button id="cameraTab" class="v-tab active" onclick="switchMode('camera')">
+                            <i data-lucide="camera" class="icon-sm"></i> Kamera
+                        </button>
+                        <button id="uploadTab" class="v-tab" onclick="switchMode('upload')">
+                            <i data-lucide="upload" class="icon-sm"></i> Unggah Gambar
+                        </button>
+                    </div>
+
+                    <button id="btnCapture" class="btn btn-primary btn-lg" style="flex:1;min-width:11rem;" disabled>
+                        <i data-lucide="camera" class="icon-sm"></i> Verifikasi dari Kamera
+                    </button>
+                    <button id="btnToggleCam" class="btn btn-outline btn-lg" style="min-width:3rem;" title="Hidupkan/Matikan Kamera">
+                        <i data-lucide="power" class="icon-sm"></i>
+                    </button>
+                    <button id="btnVerifyUpload" class="btn btn-primary btn-lg d-none" style="flex:1;min-width:11rem;" disabled>
+                        <i data-lucide="scan-search" class="icon-sm"></i> Verifikasi Gambar
+                    </button>
+                    <button id="btnNextVerify" class="btn btn-secondary btn-lg d-none" style="flex:1;min-width:11rem;" onclick="resetVerification()">
+                        <i data-lucide="rotate-ccw" class="icon-sm"></i> Ulangi
+                    </button>
+                </div>
+
+                <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.bmp,.webp" style="display:none;">
+            </div>
+
+            <p style="font-size:0.75rem;color:var(--muted-foreground);">
+                Pastikan kendaraan berada dalam area kotak deteksi sebelum memulai verifikasi.
+            </p>
+        </div>
+
+        <!-- Right: Result Panel -->
+        <div style="display:flex;flex-direction:column;gap:1rem;">
+            <div id="resultPanel" class="result-panel" style="background:var(--card);">
+                <!-- Header -->
+                <div id="resultHeader" class="result-header waiting">
+                    <i data-lucide="loader-2" id="resultHeaderIcon" class="icon-md"></i>
+                    <span id="resultHeaderText">MENUNGGU VERIFIKASI</span>
+                </div>
+
+                <!-- Body -->
+                <div class="result-body" id="resultBody">
+                    <div id="emptyState" style="text-align:center;padding:2rem 0;color:var(--muted-foreground);font-size:0.875rem;">
+                        Hasil verifikasi akan muncul di sini setelah proses selesai.
+                    </div>
+
+                    <!-- Success result -->
+                    <div id="resultSuccess" class="d-none" style="display:flex;flex-direction:column;gap:0.75rem;">
+                        <div class="detail-row">
+                            <div class="detail-row-label"><i data-lucide="hash" class="icon-xs"></i> NIM</div>
+                            <div class="detail-row-value" id="resNIM">-</div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-row-label"><i data-lucide="user" class="icon-xs"></i> Nama</div>
+                            <div class="detail-row-value" id="resNama">-</div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-row-label"><i data-lucide="car" class="icon-xs"></i> Nomor Plat</div>
+                            <div class="detail-row-value font-mono" id="resPlat" style="letter-spacing:0.05em;">-</div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-row-label"><i data-lucide="check-circle-2" class="icon-xs"></i> Jenis</div>
+                            <div class="detail-row-value" id="resJenis">-</div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-row-label"><i data-lucide="clock" class="icon-xs"></i> Waktu</div>
+                            <div class="detail-row-value" id="resWaktu">-</div>
+                        </div>
+                    </div>
+
+                    <!-- Failed result -->
+                    <div id="resultFailed" class="d-none" style="display:flex;flex-direction:column;gap:0.75rem;">
+                        <div class="reason-box">
+                            <i data-lucide="alert-triangle" class="icon-md reason-box-icon"></i>
+                            <div>
+                                <div class="reason-box-title">Alasan Penolakan</div>
+                                <div class="reason-box-text" id="resAlasan">-</div>
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-row-label"><i data-lucide="user" class="icon-xs"></i> Wajah</div>
+                            <div class="detail-row-value" id="resFailedFace">-</div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-row-label"><i data-lucide="car" class="icon-xs"></i> Plat</div>
+                            <div class="detail-row-value" id="resFailedPlate">-</div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-row-label"><i data-lucide="check-circle-2" class="icon-xs"></i> Jenis</div>
+                            <div class="detail-row-value" id="resFailedJenis">-</div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-row-label"><i data-lucide="clock" class="icon-xs"></i> Waktu</div>
+                            <div class="detail-row-value" id="resFailedWaktu">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Technical Details (always visible after verification) -->
+                <div id="techSection" class="d-none">
+                    <div style="padding:0.75rem 1.25rem;border-top:1px solid var(--border);">
+                        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.75rem;">
+                            <i data-lucide="cpu" class="icon-sm" style="color:var(--muted-foreground);"></i>
+                            <span style="font-size:0.875rem;font-weight:500;">Detail Teknis</span>
+                        </div>
+                        <div class="tech-grid" style="display:grid;">
+                            <div class="tech-card">
+                                <div class="tech-card-label">Confidence Wajah</div>
+                                <div class="tech-card-value tabular-nums" id="techFaceConf">-</div>
+                            </div>
+                            <div class="tech-card">
+                                <div class="tech-card-label">Confidence Plat</div>
+                                <div class="tech-card-value tabular-nums" id="techPlateConf">-</div>
+                            </div>
+                            <div class="tech-card">
+                                <div class="tech-card-label">Waktu Proses</div>
+                                <div class="tech-card-value tabular-nums" id="techProcTime">-</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<canvas id="captureCanvas" width="640" height="480" class="capture-canvas"></canvas>
+
+<style>
+@media (min-width: 1024px) {
+    .verification-grid { grid-template-columns: 1.6fr 1fr !important; }
+}
+</style>
+
+<script>
+    const VERIFICATION_TYPE = '{{ verification_type }}';
+</script>
+<script src="{{ url_for('static', filename='js/verification.js') }}?v=3.0.0"></script>
+{% endblock %}

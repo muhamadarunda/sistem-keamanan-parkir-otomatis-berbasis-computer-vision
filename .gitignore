@@ -1,0 +1,33 @@
+# Virtual Environment
+venv/
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+
+# Uploads
+uploads/
+
+# Logs
+logs/
+
+# Database (opsional, uncomment jika tidak ingin tracking)
+# database/users.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Distribution
+dist/
+build/
+*.egg-info/

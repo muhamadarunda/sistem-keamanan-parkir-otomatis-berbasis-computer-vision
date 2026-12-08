@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="app-wrapper">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <img src="{{ url_for('static', filename='images/sparko-logo.png') }}" alt="SPARKO-CV" class="sidebar-logo">
+            <div>
+                <div class="sidebar-brand">SPARKO-CV</div>
+                <div class="sidebar-subtitle">Sistem Keamanan Parkir<br>Otomatis Berbasis Computer Vision</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="sidebar-section-label">Menu Utama</div>
+
+            <a href="{{ url_for('dashboard.dashboard') }}"
+               class="sidebar-link {% if active_page == 'dashboard' %}active{% endif %}">
+                <i data-lucide="layout-dashboard" class="sidebar-link-icon"></i>
+                <span>Dashboard</span>
+                <span class="active-dot"></span>
+            </a>
+            <a href="{{ url_for('verification.verification', type='masuk') }}"
+               class="sidebar-link {% if active_page == 'verification_masuk' %}active{% endif %}">
+                <i data-lucide="log-in" class="sidebar-link-icon"></i>
+                <span>Verifikasi Masuk</span>
+                <span class="active-dot"></span>
+            </a>
+            <a href="{{ url_for('verification.verification', type='keluar') }}"
+               class="sidebar-link {% if active_page == 'verification_keluar' %}active{% endif %}">
+                <i data-lucide="log-out" class="sidebar-link-icon"></i>
+                <span>Verifikasi Keluar</span>
+                <span class="active-dot"></span>
+            </a>
+            <a href="{{ url_for('users.users') }}"
+               class="sidebar-link {% if active_page == 'users' %}active{% endif %}">
+                <i data-lucide="users" class="sidebar-link-icon"></i>
+                <span>Data Pengguna</span>
+                <span class="active-dot"></span>
+            </a>
+            <a href="{{ url_for('history.history') }}"
+               class="sidebar-link {% if active_page == 'history' %}active{% endif %}">
+                <i data-lucide="history" class="sidebar-link-icon"></i>
+                <span>Riwayat</span>
+                <span class="active-dot"></span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+        <!-- Top Bar -->
+        <header class="topbar">
+            <div>
+                <div class="topbar-breadcrumb-label">Halaman</div>
+                <div class="topbar-breadcrumb-value">{% block page_title %}Dashboard{% endblock %}</div>
+            </div>
+            <div class="topbar-right">
+                <a href="{{ url_for('logout') }}" class="btn btn-ghost btn-sm" title="Keluar">
+                    <i data-lucide="power" class="icon-sm"></i>
+                    <span>Keluar</span>
+                </a>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="flash-msg flash-msg-{{ category }}" role="alert">
+                        <div style="display:flex;align-items:center;gap:0.5rem;">
+                            <i data-lucide="info" class="icon-sm"></i>
+                            <span style="font-weight:500;">{{ message }}</span>
+                        </div>
+                        <button class="flash-close" onclick="this.parentElement.remove()">×</button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer" class="toast-container"></div>
+{% endblock %}
